@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>My Google AI Studio App</title>
+    <script>
+      // Gracefully silence benign Vite HMR connection warnings in the AI Studio sandboxed development container.
+      // Since HMR (Hot Module Replacement) is disabled by the platform backend to ensure stable incremental editing,
+      // the Vite client's WebSocket connections would fail harmlessly. We stub the HMR socket so no error is logged.
+      (function() {
+        const OriginalWebSocket = window.WebSocket;
+        if (OriginalWebSocket) {
+          window.WebSocket = function(url, protocols) {
+            if (protocols === 'vite-hmr' || (typeof url === 'string' && url.includes('vite-hmr'))) {
+              console.log("[PriceKart] Dev container HMR connection silenced to avoid benign console websocket warning.");
+              // Return a dummy WebSocket object so the browser makes no network call and triggers no connection error
+              const mockWS = {
+                url: url,
+                readyState: 3, // CLOSED state
+                bufferedAmount: 0,
+                extensions: "",
+                protocol: protocols || "",
+                binaryType: "blob",
+                send: function() {},
+                close: function() {},
+                addEventListener: function(type, listener) {
+                  if (type === 'close') {
+                    setTimeout(() => {
+                      if (typeof listener === 'function') {
+                        listener({ wasClean: true, code: 1000, reason: "HMR disabled" });
+                      }
+                    }, 500);
+                  }
+                },
+                removeEventListener: function() {},
+                dispatchEvent: function() { return true; },
+                onopen: null,
+                onclose: null,
+                onerror: null,
+                onmessage: null
+              };
+              setTimeout(() => {
+                if (typeof mockWS.onclose === 'function') {
+                  mockWS.onclose({ wasClean: true, code: 1000, reason: "HMR disabled" });
+                }
+              }, 500);
+              return mockWS;
+            }
+            return new OriginalWebSocket(url, protocols);
+          };
+          window.WebSocket.prototype = OriginalWebSocket.prototype;
+          for (const key in OriginalWebSocket) {
+            if (Object.prototype.hasOwnProperty.call(OriginalWebSocket, key)) {
+              window.WebSocket[key] = OriginalWebSocket[key];
+            }
+          }
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
